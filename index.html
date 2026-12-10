@@ -1,1 +1,391 @@
-merhaba
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Penaltı Macerası — Ana Sınıfı Eğitici Oyun</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Üst Araç Çubuğu -->
+    <header class="top-bar">
+      <div class="brand" id="btnHome" role="button" tabindex="0" title="Ana Menüye Dön">
+        <img src="ball.png" alt="Top" class="brand-ball" />
+        <span class="brand-title">Penaltı Macerası</span>
+      </div>
+
+      <!-- Oyun İçi Skor Alanı -->
+      <div id="hudContainer" class="hud-container hidden">
+        <!-- Tek Oyuncu HUD -->
+        <div id="hudSingle" class="hud-single hidden">
+          <div class="hud-pill hud-score">
+            <span class="hud-icon">⭐</span>
+            <span class="hud-label">Puan</span>
+            <strong id="singleScore">0</strong>
+          </div>
+          <div class="hud-pill hud-goals">
+            <span class="hud-icon">⚽</span>
+            <span class="hud-label">Gol</span>
+            <strong id="singleGoals">0</strong>
+          </div>
+          <div class="hud-pill hud-progress">
+            <span class="hud-icon">🎯</span>
+            <strong id="singleProgress">1 / 10</strong>
+          </div>
+        </div>
+
+        <!-- İki Takım HUD -->
+        <div id="hudTeams" class="hud-teams hidden">
+          <div id="teamCard0" class="team-pill team-yellow">
+            <span class="team-badge">🦁</span>
+            <span id="hudTeamName0" class="team-name">Sarı Aslanlar</span>
+            <strong id="hudTeamScore0" class="team-score">0</strong>
+          </div>
+          <div class="hud-pill hud-progress">
+            <strong id="teamProgress">1 / 10</strong>
+          </div>
+          <div id="teamCard1" class="team-pill team-blue">
+            <span class="team-badge">🐬</span>
+            <span id="hudTeamName1" class="team-name">Mavi Yunuslar</span>
+            <strong id="hudTeamScore1" class="team-score">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sağ Kontroller -->
+      <div class="top-controls">
+        <button id="btnVoiceToggle" class="icon-btn active" title="Sesli Okuma Aç/Kapat" aria-label="Sesli Okuma">
+          🗣️
+        </button>
+        <button id="btnSfxToggle" class="icon-btn active" title="Ses Efektleri Aç/Kapat" aria-label="Ses Efektleri">
+          🔊
+        </button>
+        <button id="btnFullscreen" class="icon-btn" title="Tam Ekran" aria-label="Tam Ekran">
+          ⛶
+        </button>
+        <button id="btnRestart" class="icon-btn hidden" title="Ana Menü" aria-label="Ana Menü">
+          🏠
+        </button>
+      </div>
+    </header>
+
+    <!-- ANA SAHNE -->
+    <main class="main-area">
+      <!-- 1. BAŞLANGIÇ / MENÜ EKRANI -->
+      <section id="screenMenu" class="screen screen-menu active">
+        <div class="menu-hero-bg">
+          <img src="stadium_bg.jpg" alt="" class="menu-bg-img" />
+          <div class="menu-bg-overlay"></div>
+        </div>
+
+        <div class="menu-card">
+          <div class="menu-header">
+            <div class="menu-mascots">
+              <img src="striker_straight_back.png" alt="Futbolcu" class="mascot-img mascot-left" />
+              <div class="menu-title-wrap">
+                <span class="menu-eyebrow">Ana Sınıfı Eğitici Oyun</span>
+                <h1 class="menu-title">⚽ Penaltı Macerası</h1>
+                <p class="menu-subtitle">Soruyu bil, penaltıyı kullan, golü at ve puanları topla!</p>
+              </div>
+              <img src="keeper_idle.png" alt="Kaleci" class="mascot-img mascot-right" />
+            </div>
+          </div>
+
+          <div class="menu-grid">
+            <!-- Oyun Modu -->
+            <div class="setting-group">
+              <label class="setting-label">🎮 Oyun Modu</label>
+              <div class="option-row" id="modeSelector">
+                <button type="button" class="choice-pill selected" data-mode="single">
+                  <span class="pill-emoji">🌟</span>
+                  <span>Tek Oyuncu</span>
+                </button>
+                <button type="button" class="choice-pill" data-mode="teams">
+                  <span class="pill-emoji">🏆</span>
+                  <span>2 Takım Yarışması</span>
+                </button>
+              </div>
+
+              <!-- Takım İsimleri (Sadece 2 Takım seçiliyken) -->
+              <div id="teamNamesBox" class="team-names-box hidden">
+                <div class="team-input-wrap team-input-yellow">
+                  <span>🦁</span>
+                  <input type="text" id="inputTeam0" value="Sarı Aslanlar" maxlength="18" aria-label="1. Takım Adı" />
+                </div>
+                <div class="team-input-wrap team-input-blue">
+                  <span>🐬</span>
+                  <input type="text" id="inputTeam1" value="Mavi Yunuslar" maxlength="18" aria-label="2. Takım Adı" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Soru Kategorisi -->
+            <div class="setting-group">
+              <label class="setting-label">📚 Soru Konusu</label>
+              <div class="option-grid" id="categorySelector">
+                <button type="button" class="choice-pill selected" data-cat="mixed">🎲 Karışık</button>
+                <button type="button" class="choice-pill" data-cat="colors">🎨 Renkler</button>
+                <button type="button" class="choice-pill" data-cat="shapes">🔺 Şekiller</button>
+                <button type="button" class="choice-pill" data-cat="numbers">🔢 Sayılar</button>
+                <button type="button" class="choice-pill" data-cat="animals">🐾 Hayvanlar</button>
+              </div>
+            </div>
+
+            <!-- Soru Sayısı ve Kaleci Zorluğu -->
+            <div class="setting-row-two">
+              <div class="setting-group">
+                <label class="setting-label">🎯 Soru Sayısı</label>
+                <div class="option-row compact" id="countSelector">
+                  <button type="button" class="choice-pill" data-count="6">6</button>
+                  <button type="button" class="choice-pill selected" data-count="10">10</button>
+                  <button type="button" class="choice-pill" data-count="14">14</button>
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <label class="setting-label">🧤 Kaleci Zorluğu</label>
+                <div class="option-row compact" id="difficultySelector">
+                  <button type="button" class="choice-pill" data-diff="easy">Kolay</button>
+                  <button type="button" class="choice-pill selected" data-diff="medium">Orta</button>
+                  <button type="button" class="choice-pill" data-diff="hard">Zor</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="btnStartGame" class="btn-primary-big">
+              <span>OYUNA BAŞLA</span>
+              <span class="btn-arrow">⚽</span>
+            </button>
+            <button id="btnOpenTeacher" class="btn-secondary-soft" type="button">
+              👩‍🏫 Öğretmen: Soru Ekle (<span id="customCountBadge">0</span>)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. OYUN EKRANI (STADYUM + SORU + PENALTI) -->
+      <section id="screenGame" class="screen screen-game">
+        <div class="stage-wrapper">
+          <div id="stadiumStage" class="stadium-stage">
+            <!-- Stadyum Arka Plan -->
+            <img id="stadiumBgImg" src="stadium_bg.jpg" alt="Stadyum" class="stadium-bg" draggable="false" />
+
+            <!-- Gerçekçi Sallanan Kale Ağı Canvas (Arka Katman: Arka plan ağı bozulması) -->
+            <canvas id="goalNetBackCanvas" class="goal-net-canvas goal-net-back"></canvas>
+
+            <!-- Sıra / Durum Şeridi (Stadyum Üstü) -->
+            <div id="turnBanner" class="turn-banner hidden">
+              <span id="turnBannerIcon">🦁</span>
+              <span id="turnBannerText">Sıra: Sarı Aslanlar!</span>
+            </div>
+
+            <!-- Kaleci Katmanı -->
+            <div id="keeperWrap" class="keeper-wrap state-idle">
+              <div class="keeper-shadow"></div>
+              <img id="keeperImg" src="keeper_idle.png" alt="Kaleci" class="keeper-img" draggable="false" />
+            </div>
+
+            <!-- Top Katmanı -->
+            <div id="ballShadow" class="ball-shadow"></div>
+            <div id="ballWrap" class="ball-wrap">
+              <img id="ballImg" src="ball.png" alt="Futbol Topu" class="ball-img" draggable="false" />
+            </div>
+
+            <!-- Kale Ağı Ön Mesh Katmanı (Top ağın içine girince file çizgileri netçe dalgalanır) -->
+            <canvas id="goalNetFrontCanvas" class="goal-net-canvas goal-net-front"></canvas>
+
+            <!-- Serbest Nişan Alma Katmanı (İmleç Takibi + Yörünge) -->
+            <div id="aimLayer" class="aim-layer hidden">
+              <svg id="aimGuideSvg" class="aim-guide-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <path id="aimGuidePath" class="aim-guide-path" d="" />
+              </svg>
+              <div id="aimReticle" class="aim-reticle hidden">
+                <div class="aim-reticle-ring"></div>
+                <div class="aim-reticle-dot"></div>
+              </div>
+            </div>
+
+            <!-- Futbolcu Katmanı -->
+            <div id="strikerWrap" class="striker-wrap state-idle">
+              <div class="striker-shadow"></div>
+              <img id="strikerImg" src="striker_straight_back.png" alt="Futbolcu" class="striker-img" draggable="false" />
+            </div>
+
+            <!-- Penaltı Yönerge Balonu -->
+            <div id="penaltyPrompt" class="penalty-prompt hidden">
+              <span class="prompt-pulse">⚽</span>
+              <span id="penaltyPromptText">Harika bildin! Şut atmak için kalede bir hedefe dokun!</span>
+            </div>
+
+            <!-- Sonuç (GOL / KURTARIŞ) Katmanı -->
+            <div id="resultOverlay" class="result-overlay hidden">
+              <div id="resultCard" class="result-card">
+                <div id="resultEmoji" class="result-emoji">⚽</div>
+                <h2 id="resultTitle" class="result-title">GOOOOL!</h2>
+                <p id="resultSub" class="result-sub">+10 Puan Kazandın!</p>
+              </div>
+            </div>
+
+            <!-- Konfeti Canvas -->
+            <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
+
+            <!-- SORU KARTI KATMANI -->
+            <div id="questionOverlay" class="question-overlay hidden">
+              <div class="question-card">
+                <div class="question-top-row">
+                  <span id="questionCatBadge" class="q-cat-badge">🎨 Renkler</span>
+                  <div id="questionTurnChip" class="q-turn-chip hidden">🦁 Sarı Aslanlar</div>
+                  <button id="btnSpeakQuestion" class="btn-speak" type="button" title="Soruyu Sesli Dinle">
+                    🔊 <span>Dinle</span>
+                  </button>
+                </div>
+
+                <h2 id="questionText" class="question-text">Soru yükleniyor...</h2>
+
+                <!-- Görsel Soru Alanı (Sayma, Şekil, Hayvan, Renk vb.) -->
+                <div id="questionVisual" class="question-visual hidden"></div>
+
+                <!-- Cevap Seçenekleri -->
+                <div id="optionsGrid" class="options-grid"></div>
+
+                <!-- Soru Geri Bildirim Bandı -->
+                <div id="questionFeedback" class="question-feedback hidden">
+                  <span id="qFeedbackText"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. OYUN SONU / KUPA EKRANI -->
+      <section id="screenEnd" class="screen screen-end">
+        <div class="menu-hero-bg">
+          <img src="stadium_bg.jpg" alt="" class="menu-bg-img" />
+          <div class="menu-bg-overlay"></div>
+        </div>
+        <canvas id="endConfettiCanvas" class="confetti-canvas"></canvas>
+
+        <div class="end-card">
+          <div id="endTrophy" class="end-trophy">🏆</div>
+          <h2 id="endTitle" class="end-title">Harika Oynadın!</h2>
+          <p id="endSubtitle" class="end-subtitle">Tüm soruları tamamladın!</p>
+
+          <div id="endStars" class="end-stars">⭐⭐⭐</div>
+
+          <!-- Tek Oyuncu Özet -->
+          <div id="endStatsSingle" class="end-stats hidden">
+            <div class="stat-box">
+              <span class="stat-emoji">⭐</span>
+              <strong id="finalScore">0</strong>
+              <span>Toplam Puan</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-emoji">✅</span>
+              <strong id="finalCorrect">0 / 10</strong>
+              <span>Doğru Cevap</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-emoji">⚽</span>
+              <strong id="finalGoals">0</strong>
+              <span>Atılan Gol</span>
+            </div>
+          </div>
+
+          <!-- 2 Takım Özet -->
+          <div id="endStatsTeams" class="end-teams-stats hidden">
+            <div id="finalTeamBox0" class="final-team-box team-yellow">
+              <span class="final-medal" id="finalMedal0">🥇</span>
+              <span class="final-badge">🦁</span>
+              <strong id="finalTeamName0">Sarı Aslanlar</strong>
+              <div class="final-team-score"><span id="finalTeamScore0">0</span> Puan</div>
+              <small id="finalTeamDetail0">0 Gol • 0 Doğru</small>
+            </div>
+            <div id="finalTeamBox1" class="final-team-box team-blue">
+              <span class="final-medal" id="finalMedal1">🥈</span>
+              <span class="final-badge">🐬</span>
+              <strong id="finalTeamName1">Mavi Yunuslar</strong>
+              <div class="final-team-score"><span id="finalTeamScore1">0</span> Puan</div>
+              <small id="finalTeamDetail1">0 Gol • 0 Doğru</small>
+            </div>
+          </div>
+
+          <div class="end-actions">
+            <button id="btnPlayAgain" class="btn-primary-big">
+              <span>TEKRAR OYNA</span>
+              <span>🔄</span>
+            </button>
+            <button id="btnBackMenu" class="btn-secondary-soft">
+              🏠 Ana Menüye Dön
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ÖĞRETMEN SORU EKLEME MODALI -->
+  <div id="teacherModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="teacherModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="teacherModalTitle">👩‍🏫 Öğretmen Soru Paneli</h3>
+        <button id="btnCloseTeacher" class="modal-close" type="button" aria-label="Kapat">✕</button>
+      </div>
+      <p class="modal-desc">
+        Kendi sorularınızı ekleyebilirsiniz. Eklediğiniz sorular otomatik olarak "Karışık" oyuna dahil edilir ve tarayıcıda saklanır.
+      </p>
+
+      <form id="customQuestionForm" class="teacher-form">
+        <div class="form-field">
+          <label for="cqText">Soru Metni</label>
+          <input id="cqText" type="text" placeholder="Örn: Hangisi kırmızı bir meyvedir?" required />
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-field">
+            <label for="cqOpt0">1. Seçenek (Emoji + Yazı)</label>
+            <input id="cqOpt0" type="text" placeholder="🍓 Çilek" required />
+          </div>
+          <div class="form-field">
+            <label for="cqOpt1">2. Seçenek</label>
+            <input id="cqOpt1" type="text" placeholder="🍌 Muz" required />
+          </div>
+          <div class="form-field">
+            <label for="cqOpt2">3. Seçenek</label>
+            <input id="cqOpt2" type="text" placeholder="🥝 Kivi" required />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="cqAnswer">Doğru Cevap</label>
+            <select id="cqAnswer">
+              <option value="0">1. Seçenek</option>
+              <option value="1">2. Seçenek</option>
+              <option value="2">3. Seçenek</option>
+            </select>
+          </div>
+          <div class="form-field form-submit-wrap">
+            <button type="submit" class="btn-add-q">➕ Soruyu Ekle</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="custom-list-wrap">
+        <div class="custom-list-header">
+          <strong>Eklenen Sorular (<span id="customListCount">0</span>)</strong>
+          <button id="btnClearCustom" type="button" class="btn-link-danger hidden">Tümünü Sil</button>
+        </div>
+        <ul id="customQuestionList" class="custom-q-list">
+          <li class="empty-msg">Henüz özel soru eklenmedi.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
