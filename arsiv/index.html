@@ -226,8 +226,9 @@
       pointer-events: none;
     }
 
-    /* Responsive Intro Video Theater */
-    #video-overlay {
+    /* Responsive Intro & Outro Video Theaters */
+    #video-overlay,
+    #outro-video-overlay {
       height: 100vh;
       height: 100dvh;
       background: radial-gradient(circle at 50% 25%, #164e63 0%, #0c2d48 52%, #071929 100%);
@@ -237,7 +238,8 @@
       padding-right: max(0.75rem, env(safe-area-inset-right));
       transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    #video-overlay.video-fade-out {
+    #video-overlay.video-fade-out,
+    #outro-video-overlay.video-fade-out {
       opacity: 0;
       transform: scale(1.03);
       pointer-events: none;
@@ -340,6 +342,88 @@
 
       <button
         id="btn-video-fs"
+        type="button"
+        title="Tam Ekran"
+        aria-label="Tam Ekran"
+        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/20 hover:bg-white/30 active:scale-95 flex items-center justify-center text-sm sm:text-base shrink-0 transition"
+      >⛶</button>
+    </div>
+  </div>
+
+  <!-- ================= OUTRO FINALE VIDEO OVERLAY (son2.mp4) ================= -->
+  <div
+    id="outro-video-overlay"
+    class="fixed inset-0 z-[90] hidden flex-col items-center justify-between gap-2.5 sm:gap-3.5 select-none overflow-hidden"
+    role="dialog"
+    aria-label="Final Videosu"
+  >
+    <!-- Top Bar: Title + Skip Button -->
+    <div class="w-full max-w-5xl flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white">
+        <span class="text-sm sm:text-base leading-none">🏆</span>
+        <span class="font-display font-bold text-xs sm:text-sm lg:text-base tracking-wide truncate">Tebrikler Sibel! — Final</span>
+      </div>
+      <button
+        id="btn-outro-skip"
+        type="button"
+        class="px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-full bg-white/20 hover:bg-white/30 active:scale-95 backdrop-blur-md border border-white/35 text-white font-display font-bold text-xs sm:text-sm lg:text-base flex items-center gap-1.5 transition shadow-lg"
+      >
+        <span>Videoyu Geç</span>
+        <span>⏭️</span>
+      </button>
+    </div>
+
+    <!-- Responsive Centered Finale Video Container -->
+    <div class="relative flex-1 min-h-0 w-full max-w-5xl flex items-center justify-center">
+      <div class="relative w-full h-full flex items-center justify-center rounded-2xl sm:rounded-3xl overflow-hidden bg-black/80 border-2 sm:border-4 border-amber-300/40 shadow-[0_20px_60px_rgba(0,0,0,0.6)]">
+        <video
+          id="outro-video"
+          src="son2.mp4"
+          playsinline
+          webkit-playsinline
+          preload="auto"
+          class="w-full h-full object-contain bg-black cursor-pointer"
+        ></video>
+
+        <button
+          id="btn-outro-big-play"
+          type="button"
+          class="hidden pulse-unmute absolute inset-0 m-auto w-max h-max cast-btn rounded-full px-7 sm:px-9 py-4 font-display font-bold text-white text-base sm:text-xl flex items-center gap-2.5 z-20"
+        >
+          <span class="text-2xl leading-none">🔊</span>
+          <span>Final Videosunu İzle</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Touch-Friendly Controls Bar -->
+    <div class="w-full max-w-5xl shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center gap-2.5 sm:gap-3.5 text-white shadow-lg">
+      <button
+        id="btn-outro-playpause"
+        type="button"
+        title="Oynat / Duraklat"
+        aria-label="Oynat veya Duraklat"
+        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/20 hover:bg-white/30 active:scale-95 flex items-center justify-center text-sm sm:text-base shrink-0 transition"
+      >⏸️</button>
+
+      <div id="outro-progress-wrap" class="flex-1 h-3 sm:h-3.5 bg-white/25 rounded-full overflow-hidden cursor-pointer relative touch-none">
+        <div id="outro-progress-bar" class="h-full bg-gradient-to-r from-amber-300 via-orange-400 to-rose-400 rounded-full transition-[width] duration-100" style="width: 0%"></div>
+      </div>
+
+      <span id="outro-time-label" class="font-display font-bold text-[11px] sm:text-xs lg:text-sm tabular-nums text-white/95 shrink-0 min-w-[68px] sm:min-w-[78px] text-right">
+        0:00 / 0:10
+      </span>
+
+      <button
+        id="btn-outro-mute"
+        type="button"
+        title="Video Sesini Aç / Kapat"
+        aria-label="Video Sesini Aç veya Kapat"
+        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/20 hover:bg-white/30 active:scale-95 flex items-center justify-center text-sm sm:text-base shrink-0 transition"
+      >🔊</button>
+
+      <button
+        id="btn-outro-fs"
         type="button"
         title="Tam Ekran"
         aria-label="Tam Ekran"
@@ -907,10 +991,13 @@
         } catch (e) {}
       }
 
+      let videoCompleted = false;
+      let outroVideoPlaying = false;
+
       function updateBackgroundMuteState() {
         if (!audioReady || !bgMasterGain) return;
         try {
-          const target = (soundEnabled && !document.hidden) ? 1 : 0;
+          const target = (soundEnabled && !document.hidden && !outroVideoPlaying) ? 1 : 0;
           bgMasterGain.gain.cancelScheduledValues(Tone.now());
           bgMasterGain.gain.rampTo(target, 0.3);
         } catch (e) {}
@@ -920,9 +1007,8 @@
       document.addEventListener('visibilitychange', updateBackgroundMuteState);
 
       // Unlock & gently fade in coastal background soundscape AFTER intro video completes
-      let videoCompleted = false;
       function unlockAudioOnGesture() {
-        if (!videoCompleted) return;
+        if (!videoCompleted || outroVideoPlaying) return;
         if (soundEnabled) startBackgroundAudio();
       }
       window.addEventListener('pointerdown', unlockAudioOnGesture);
@@ -2842,17 +2928,13 @@
         const isFinalStage = (currentStageIndex >= MONTH_STAGES.length - 1);
 
         if (isStageFull && isFinalStage) {
-          // All 5 months (Ocak -> Mayıs, 23 / 23) completed!
-          gamePhase = 'victory';
+          // All 5 months (Ocak -> Mayıs, 23 / 23) completed! Play son2.mp4 outro first, then open Victory Modal!
+          gamePhase = 'outro_video';
           btnCast.disabled = true;
           castBtnText.textContent = 'Tüm Aylar Tamamlandı!';
           castBtnIcon.textContent = '🏆';
           setTimeout(function () {
-            renderVictorySummary();
-            playVictoryFanfare();
-            startConfetti();
-            modalVictory.classList.remove('hidden');
-            modalVictory.classList.add('flex');
+            startOutroVideoSequence();
           }, 750);
         } else if (isStageFull) {
           // Current month finished! Publish this month's official list before moving to next month!
@@ -2878,6 +2960,16 @@
 
       function resetGame() {
         stopConfetti();
+        outroVideoPlaying = false;
+        if (outroVideo) {
+          try { outroVideo.pause(); outroVideo.currentTime = 0; } catch (e) {}
+        }
+        if (outroVideoOverlay) {
+          outroVideoOverlay.classList.add('hidden');
+          outroVideoOverlay.classList.remove('flex', 'video-fade-out');
+          outroVideoOverlay.style.display = '';
+        }
+        updateBackgroundMuteState();
         modalVictory.classList.add('hidden');
         modalVictory.classList.remove('flex');
         modalStage.classList.add('hidden');
@@ -3360,6 +3452,152 @@
       // Start giris.mp4 immediately at game launch
       startIntroVideoPlayback();
 
+      /* =========================================================
+         16B. OUTRO FINALE VIDEO (son2.mp4) -> VICTORY / YENİDEN OYNA
+         ========================================================= */
+      const outroVideoOverlay = document.getElementById('outro-video-overlay');
+      const outroVideo = document.getElementById('outro-video');
+      const btnOutroSkip = document.getElementById('btn-outro-skip');
+      const btnOutroBigPlay = document.getElementById('btn-outro-big-play');
+      const btnOutroPlayPause = document.getElementById('btn-outro-playpause');
+      const btnOutroMute = document.getElementById('btn-outro-mute');
+      const btnOutroFs = document.getElementById('btn-outro-fs');
+      const outroProgressWrap = document.getElementById('outro-progress-wrap');
+      const outroProgressBar = document.getElementById('outro-progress-bar');
+      const outroTimeLabel = document.getElementById('outro-time-label');
+      let outroFinished = false;
+
+      function syncOutroButtons() {
+        if (!outroVideo) return;
+        btnOutroPlayPause.textContent = outroVideo.paused ? '▶️' : '⏸️';
+        btnOutroMute.textContent = outroVideo.muted ? '🔇' : '🔊';
+      }
+
+      function showVictoryModalAfterOutro() {
+        gamePhase = 'victory';
+        renderVictorySummary();
+        updateBackgroundMuteState();
+        playVictoryFanfare();
+        startConfetti();
+        modalVictory.classList.remove('hidden');
+        modalVictory.classList.add('flex');
+      }
+
+      function finishOutroVideo() {
+        if (outroFinished) return;
+        outroFinished = true;
+        outroVideoPlaying = false;
+        if (outroVideo) {
+          try { outroVideo.pause(); } catch (e) {}
+        }
+        if (outroVideoOverlay) {
+          outroVideoOverlay.classList.add('video-fade-out');
+          setTimeout(function () {
+            outroVideoOverlay.classList.add('hidden');
+            outroVideoOverlay.classList.remove('flex', 'video-fade-out');
+            outroVideoOverlay.style.display = '';
+          }, 680);
+        }
+        showVictoryModalAfterOutro();
+      }
+
+      function playOutroWithSound() {
+        if (!outroVideo || outroFinished) return;
+        outroVideo.muted = false;
+        outroVideo.volume = 1.0;
+        const p = outroVideo.play();
+        if (p && typeof p.then === 'function') {
+          p.then(function () {
+            btnOutroBigPlay.classList.add('hidden');
+            syncOutroButtons();
+          }).catch(function () {
+            btnOutroBigPlay.classList.remove('hidden');
+            syncOutroButtons();
+          });
+        }
+      }
+
+      function startOutroVideoSequence() {
+        if (!outroVideo || !outroVideoOverlay) {
+          showVictoryModalAfterOutro();
+          return;
+        }
+        outroFinished = false;
+        outroVideoPlaying = true;
+        updateBackgroundMuteState(); // Silence game BGM so son2.mp4 audio plays crystal clear!
+
+        outroProgressBar.style.width = '0%';
+        outroTimeLabel.textContent = '0:00 / ' + formatVideoTime(outroVideo.duration || 10);
+        outroVideoOverlay.classList.remove('hidden', 'video-fade-out');
+        outroVideoOverlay.classList.add('flex');
+        outroVideoOverlay.style.display = '';
+
+        try { outroVideo.currentTime = 0; } catch (e) {}
+        playOutroWithSound();
+      }
+
+      if (outroVideo) {
+        outroVideo.addEventListener('click', function () {
+          if (outroVideo.paused || outroVideo.muted) {
+            playOutroWithSound();
+          } else {
+            outroVideo.pause();
+            syncOutroButtons();
+          }
+        });
+        outroVideo.addEventListener('timeupdate', function () {
+          const dur = outroVideo.duration || 10;
+          const cur = outroVideo.currentTime || 0;
+          const pct = Math.min(100, (cur / Math.max(0.1, dur)) * 100);
+          outroProgressBar.style.width = pct + '%';
+          outroTimeLabel.textContent = formatVideoTime(cur) + ' / ' + formatVideoTime(dur);
+        });
+        outroVideo.addEventListener('loadedmetadata', function () {
+          outroTimeLabel.textContent = '0:00 / ' + formatVideoTime(outroVideo.duration || 10);
+        });
+        outroVideo.addEventListener('play', syncOutroButtons);
+        outroVideo.addEventListener('pause', syncOutroButtons);
+        outroVideo.addEventListener('volumechange', syncOutroButtons);
+        outroVideo.addEventListener('ended', finishOutroVideo);
+        outroVideo.addEventListener('error', function () {
+          if (outroVideoPlaying) finishOutroVideo();
+        });
+      }
+
+      if (btnOutroSkip) {
+        btnOutroSkip.addEventListener('click', finishOutroVideo);
+      }
+      if (btnOutroBigPlay) {
+        btnOutroBigPlay.addEventListener('click', playOutroWithSound);
+      }
+      if (btnOutroPlayPause) {
+        btnOutroPlayPause.addEventListener('click', function () {
+          if (!outroVideo) return;
+          if (outroVideo.paused) playOutroWithSound();
+          else outroVideo.pause();
+          syncOutroButtons();
+        });
+      }
+      if (btnOutroMute) {
+        btnOutroMute.addEventListener('click', function () {
+          if (!outroVideo) return;
+          outroVideo.muted = !outroVideo.muted;
+          syncOutroButtons();
+        });
+      }
+      if (btnOutroFs) {
+        btnOutroFs.addEventListener('click', toggleFullscreen);
+      }
+      if (outroProgressWrap && outroVideo) {
+        outroProgressWrap.addEventListener('pointerdown', function (e) {
+          const rect = outroProgressWrap.getBoundingClientRect();
+          const ratio = THREE.MathUtils.clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+          if (isFinite(outroVideo.duration) && outroVideo.duration > 0) {
+            outroVideo.currentTime = ratio * outroVideo.duration;
+          }
+        });
+      }
+
       function dismissIntro(withAudio) {
         if (introDismissed) return;
         introDismissed = true;
@@ -3384,6 +3622,17 @@
       btnCast.addEventListener('click', startCast);
 
       window.addEventListener('keydown', function (e) {
+        if (outroVideoPlaying) {
+          if (e.code === 'Escape') {
+            e.preventDefault();
+            finishOutroVideo();
+          } else if ((e.code === 'Space' || e.code === 'Enter') && outroVideo) {
+            e.preventDefault();
+            if (outroVideo.paused || outroVideo.muted) playOutroWithSound();
+            else outroVideo.pause();
+          }
+          return;
+        }
         if (!videoCompleted) {
           if (e.code === 'Escape') {
             e.preventDefault();
