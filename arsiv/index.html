@@ -282,20 +282,21 @@
         <video
           id="intro-video"
           src="giris.mp4"
+          autoplay
           playsinline
           webkit-playsinline
           preload="auto"
-          class="w-full h-full object-contain bg-black"
+          class="w-full h-full object-contain bg-black cursor-pointer"
         ></video>
 
-        <!-- Fallback Big Center Play Button (only shown if browser blocks even muted autoplay) -->
+        <!-- Sound-Ready Start Button (shown only if browser strictly blocks cold unmuted autoplay) -->
         <button
           id="btn-video-big-play"
           type="button"
-          class="hidden absolute inset-0 m-auto w-max h-max cast-btn rounded-full px-7 sm:px-9 py-4 font-display font-bold text-white text-base sm:text-xl flex items-center gap-2.5 z-20"
+          class="hidden pulse-unmute absolute inset-0 m-auto w-max h-max cast-btn rounded-full px-7 sm:px-9 py-4 font-display font-bold text-white text-base sm:text-xl flex items-center gap-2.5 z-20"
         >
-          <span class="text-2xl leading-none">▶️</span>
-          <span>Giriş Videosunu İzle</span>
+          <span class="text-2xl leading-none">🔊</span>
+          <span>Sesli Başlat</span>
         </button>
 
         <!-- Friendly Unmute Pill (shown when browser starts video muted due to autoplay policy) -->
@@ -3238,13 +3239,12 @@
         }
       }
 
-      function startIntroVideoPlayback() {
-        if (!introVideo) {
-          finishIntroVideo(false);
-          return;
-        }
-        // Try playing with sound first; gracefully fall back to muted autoplay + unmute pill
+      let videoAutoplayAttempted = false;
+
+      function playVideoWithSound() {
+        if (!introVideo || videoCompleted) return;
         introVideo.muted = false;
+        introVideo.volume = 1.0;
         const p = introVideo.play();
         if (p && typeof p.then === 'function') {
           p.then(function () {
@@ -3252,25 +3252,43 @@
             btnVideoUnmutePrompt.classList.add('hidden');
             syncVideoButtons();
           }).catch(function () {
-            introVideo.muted = true;
+            // Browser strictly blocked cold unmuted autoplay: hold cleanly at 0:00 with 1-tap "Sesli Başlat"
+            // so the user never misses a second of the video's sound!
+            introVideo.muted = false;
+            introVideo.volume = 1.0;
+            btnVideoBigPlay.classList.remove('hidden');
+            btnVideoUnmutePrompt.classList.add('hidden');
             syncVideoButtons();
-            const p2 = introVideo.play();
-            if (p2 && typeof p2.then === 'function') {
-              p2.then(function () {
-                btnVideoBigPlay.classList.add('hidden');
-                btnVideoUnmutePrompt.classList.remove('hidden');
-                syncVideoButtons();
-              }).catch(function () {
-                // Even muted autoplay blocked (e.g. mobile Low Power Mode): show big Play button
-                btnVideoBigPlay.classList.remove('hidden');
-                syncVideoButtons();
-              });
-            }
           });
         }
       }
 
+      function startIntroVideoPlayback() {
+        if (!introVideo) {
+          finishIntroVideo(false);
+          return;
+        }
+        videoAutoplayAttempted = true;
+        playVideoWithSound();
+      }
+
       if (introVideo) {
+        introVideo.addEventListener('canplay', function () {
+          if (!videoCompleted && introVideo.paused && btnVideoBigPlay.classList.contains('hidden')) {
+            playVideoWithSound();
+          }
+        }, { once: true });
+
+        // Clicking anywhere on the video frame starts with sound (or toggles play/pause once running)
+        introVideo.addEventListener('click', function () {
+          if (introVideo.paused || introVideo.muted) {
+            playVideoWithSound();
+          } else {
+            introVideo.pause();
+            syncVideoButtons();
+          }
+        });
+
         introVideo.addEventListener('timeupdate', function () {
           const dur = introVideo.duration || 50;
           const cur = introVideo.currentTime || 0;
@@ -3300,31 +3318,19 @@
       }
       if (btnVideoBigPlay) {
         btnVideoBigPlay.addEventListener('click', function () {
-          if (!introVideo) return;
-          introVideo.muted = false;
-          introVideo.play().then(function () {
-            btnVideoBigPlay.classList.add('hidden');
-            btnVideoUnmutePrompt.classList.add('hidden');
-            syncVideoButtons();
-          }).catch(function () {});
+          playVideoWithSound();
         });
       }
       if (btnVideoUnmutePrompt) {
         btnVideoUnmutePrompt.addEventListener('click', function () {
-          if (!introVideo) return;
-          introVideo.muted = false;
-          btnVideoUnmutePrompt.classList.add('hidden');
-          if (introVideo.paused) {
-            introVideo.play().catch(function () {});
-          }
-          syncVideoButtons();
+          playVideoWithSound();
         });
       }
       if (btnVideoPlayPause) {
         btnVideoPlayPause.addEventListener('click', function () {
           if (!introVideo) return;
           if (introVideo.paused) {
-            introVideo.play().catch(function () {});
+            playVideoWithSound();
           } else {
             introVideo.pause();
           }
@@ -3382,9 +3388,9 @@
           if (e.code === 'Escape') {
             e.preventDefault();
             finishIntroVideo(true);
-          } else if (e.code === 'Space' && introVideo) {
+          } else if ((e.code === 'Space' || e.code === 'Enter') && introVideo) {
             e.preventDefault();
-            if (introVideo.paused) introVideo.play().catch(function () {});
+            if (introVideo.paused || introVideo.muted) playVideoWithSound();
             else introVideo.pause();
           }
           return;
