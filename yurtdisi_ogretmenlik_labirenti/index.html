@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Yurt Dışı Öğretmenlik Labirenti</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="page-wrapper">
+    <!-- Oyun Penceresi (Referans Ekran Tasarımı) -->
+    <section class="game-window" aria-label="Yurt Dışı Öğretmenlik Labirenti Oyun Ekranı">
+
+      <!-- Üst Pencere Çubuğu -->
+      <header class="window-topbar">
+        <div class="window-dots" aria-hidden="true">
+          <span class="dot dot-red"></span>
+          <span class="dot dot-yellow"></span>
+          <span class="dot dot-green"></span>
+        </div>
+        <div class="window-address-bar">
+          <span class="address-title" id="address-title">Yurt Dışı Öğretmenlik Labirenti</span>
+        </div>
+        <div class="window-tools">
+          <button id="btn-dpad-toggle" class="tool-icon-btn" type="button" title="Dokunmatik Yön Tuşlarını Göster/Gizle" aria-label="Yön tuşlarını aç veya kapat">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="6" width="20" height="12" rx="4"></rect>
+              <path d="M6 12h4M8 10v4"></path>
+              <circle cx="15.5" cy="11" r="1"></circle>
+              <circle cx="18" cy="13" r="1"></circle>
+            </svg>
+          </button>
+          <button id="btn-sound-toggle" class="tool-icon-btn" type="button" title="Sesi Aç / Kapat" aria-label="Sesi aç veya kapat">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Üst Bilgi Çubuğu (HUD) -->
+      <div class="hud-bar" role="status" aria-live="polite">
+        <!-- Can Göstergesi -->
+        <div class="hud-pill hud-lives" aria-label="Kalan can">
+          <div id="hearts-container" class="hearts-group" aria-hidden="true"></div>
+          <span class="hud-text">Can: <strong id="lives-count">3</strong></span>
+        </div>
+
+        <!-- Puan Göstergesi -->
+        <div class="hud-pill hud-score" aria-label="Toplam puan">
+          <svg class="hud-star-icon" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+            <path d="M16 3.2l3.7 7.6 8.4 1.2-6.1 5.9 1.4 8.3L16 22.3l-7.4 3.9 1.4-8.3-6.1-5.9 8.4-1.2L16 3.2z" fill="#ffd43b" stroke="#2b3445" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M16 7.5l1.9 3.9 4.3.6" fill="none" stroke="#fff5b8" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span class="hud-text">Puan: <strong id="score-count">0</strong></span>
+        </div>
+
+        <!-- Seviye Göstergesi -->
+        <div class="hud-pill hud-level" aria-label="Mevcut seviye">
+          <span class="hud-text">Seviye: <strong id="level-count">1/5</strong></span>
+        </div>
+
+        <!-- İlerleme Çubuğu -->
+        <div class="hud-progress-wrap" aria-label="Genel ilerleme">
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+            <div class="progress-fill" id="progress-fill" style="width: 0%;"></div>
+          </div>
+          <span class="progress-sr" id="progress-label">0/15 Görev</span>
+        </div>
+      </div>
+
+      <!-- Labirent Oyun Alanı -->
+      <div class="stage-container" id="stage-container">
+        <canvas id="maze-canvas" aria-label="Labirent oyun tahtası"></canvas>
+
+        <!-- Seviye Konu Rozeti (Oyun içi küçük üst bilgi) -->
+        <div id="level-topic-pill" class="level-topic-pill hidden">
+          <span id="level-topic-text">Seviye 1: Başvuru Şartları ve Mevzuat</span>
+        </div>
+
+        <!-- Dokunmatik / Akıllı Tahta Yön Tuşları (Sahneyi kapatmayan alt kontrol şeridi) -->
+        <div id="stage-toast" class="stage-toast hidden" role="alert"></div>
+      </div>
+
+      <!-- Açılır Dokunmatik / Akıllı Tahta Yön Tuşları Şeridi -->
+      <div id="touch-dpad" class="touch-dpad-bar hidden" aria-label="Dokunmatik Yön Tuşları">
+        <span class="dpad-hint">Yön Tuşları:</span>
+        <div class="dpad-buttons">
+          <button type="button" class="dpad-btn" data-dir="left" aria-label="Sola git">◀</button>
+          <button type="button" class="dpad-btn" data-dir="up" aria-label="Yukarı git">▲</button>
+          <button type="button" class="dpad-btn" data-dir="down" aria-label="Aşağı git">▼</button>
+          <button type="button" class="dpad-btn" data-dir="right" aria-label="Sağa git">▶</button>
+        </div>
+      </div>
+
+      <!-- Alt Kontrol Çubuğu (Referanstaki 3 Ana Düğme) -->
+      <footer class="bottom-bar">
+        <button id="btn-main-menu" class="cartoon-btn btn-white bottom-btn" type="button">
+          <svg class="btn-svg-icon" viewBox="0 0 28 28" width="24" height="24" aria-hidden="true">
+            <path d="M4 13.5L14 5l10 8.5v9.5a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 4 23v-9.5z" fill="#ffe066" stroke="#2b3445" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M2.5 14L14 4.2 25.5 14" fill="none" stroke="#2b3445" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="11" y="16" width="6" height="8.5" rx="1" fill="#ffffff" stroke="#2b3445" stroke-width="2"/>
+          </svg>
+          <span>Ana Menü</span>
+        </button>
+
+        <button id="btn-how-to-play" class="cartoon-btn btn-white bottom-btn" type="button">
+          <span class="how-q-badge" aria-hidden="true">?</span>
+          <span>Nasıl Oynanır?</span>
+        </button>
+
+        <button id="btn-start-game" class="cartoon-btn btn-green bottom-btn" type="button">
+          <span class="play-icon-wrap" id="start-btn-icon" aria-hidden="true">▶</span>
+          <span id="start-btn-label">Oyuna Başla</span>
+        </button>
+      </footer>
+
+      <!-- AÇILIŞ EKRANI (Ana Menü Katmanı) -->
+      <div id="overlay-welcome" class="stage-overlay">
+        <div class="modal-card welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-heading">
+          <div class="welcome-badge">MEB Yurt Dışı Öğretmenlik Sınavına Hazırlık</div>
+          <h1 id="welcome-heading" class="welcome-title">Yurt Dışı Öğretmenlik Labirenti</h1>
+          <div class="designer-banner" aria-label="Tasarımcı">
+            <span class="designer-sparkle" aria-hidden="true">✦</span>
+            <span class="designer-text">Mehmet Aslan KUSNACI-2026</span>
+            <span class="designer-sparkle" aria-hidden="true">✦</span>
+          </div>
+          <p class="welcome-desc">
+            Labirentteki <strong>(?) görev kartlarını</strong> çöz, orta ve zor düzeydeki sorularla bilgini test et, <strong>kırmızı bayrağa</strong> ulaşarak 5 seviyeyi tamamla!
+          </p>
+          <div class="welcome-chips">
+            <span class="info-chip">🧭 5 Seviye</span>
+            <span class="info-chip">🔀 Karışık 15 Soru</span>
+            <span class="info-chip">🔥 Orta &amp; Zor</span>
+            <span class="info-chip">❤️ 3 Can</span>
+          </div>
+          <div class="welcome-actions">
+            <button id="btn-welcome-start" class="cartoon-btn btn-green btn-lg" type="button">
+              <span class="btn-play-tri">▶</span> Oyuna Başla
+            </button>
+            <button id="btn-welcome-how" class="cartoon-btn btn-white btn-lg" type="button">
+              <span class="btn-q-mark">?</span> Nasıl Oynanır?
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- OYUNCU BİLGİLERİ & KARAKTER SEÇİMİ KATMANI -->
+      <div id="overlay-profile" class="stage-overlay hidden">
+        <div class="modal-card profile-card" role="dialog" aria-modal="true" aria-labelledby="profile-heading">
+          <h2 id="profile-heading" class="modal-title profile-title">👤 Oyuncu Bilgileri ve Karakter Seçimi</h2>
+
+          <div class="profile-field">
+            <label for="player-name-input" class="profile-label">Oyuncu Adınız</label>
+            <input
+              id="player-name-input"
+              class="profile-input"
+              type="text"
+              maxlength="28"
+              placeholder="Adınızı yazınız (örn. Ayşe Yılmaz)"
+              autocomplete="name"
+            />
+            <div id="profile-error" class="profile-error hidden" role="alert">Lütfen devam etmek için adınızı yazınız ve cinsiyet seçiniz.</div>
+          </div>
+
+          <div class="profile-field">
+            <span class="profile-label">Cinsiyet / Karakter Seçimi</span>
+            <div class="gender-grid" role="radiogroup" aria-label="Cinsiyet seçimi">
+              <!-- Kadın Karakter Kartı -->
+              <button type="button" class="gender-card" data-gender="female" aria-pressed="false">
+                <span class="gender-check" aria-hidden="true">✓</span>
+                <svg class="avatar-preview-svg" viewBox="0 0 80 86" width="76" height="82" aria-hidden="true">
+                  <!-- Gölge -->
+                  <ellipse cx="40" cy="80" rx="18" ry="5" fill="rgba(37,48,66,0.18)"/>
+                  <!-- Uzun saç arka + at kuyruğu -->
+                  <path d="M23 30 Q14 40 16 54 Q20 58 26 52 Z" fill="#5c3520" stroke="#253042" stroke-width="2.5" stroke-linejoin="round"/>
+                  <ellipse cx="22" cy="31" rx="4" ry="5" fill="#fde058" stroke="#253042" stroke-width="2"/>
+                  <!-- Sırt çantası -->
+                  <rect x="20" y="42" width="13" height="20" rx="5" fill="#4a8fe7" stroke="#253042" stroke-width="2.5"/>
+                  <!-- Bacaklar ve ayakkabılar -->
+                  <rect x="33" y="61" width="7" height="14" rx="3" fill="#334e7b" stroke="#253042" stroke-width="2.3"/>
+                  <rect x="42" y="61" width="7" height="14" rx="3" fill="#3f5f94" stroke="#253042" stroke-width="2.3"/>
+                  <rect x="31" y="72" width="11" height="6" rx="3" fill="#be185d" stroke="#253042" stroke-width="2.3"/>
+                  <rect x="42" y="72" width="11" height="6" rx="3" fill="#db2777" stroke="#253042" stroke-width="2.3"/>
+                  <!-- Gövde (Bayan öğretmen tunik/kazak + etek detayı) -->
+                  <path d="M28 42 Q40 39 52 42 L55 63 Q40 66 25 63 Z" fill="#ec4899" stroke="#253042" stroke-width="2.5" stroke-linejoin="round"/>
+                  <path d="M35 42 L40 48 L45 42" fill="#ffffff" stroke="#253042" stroke-width="2" stroke-linejoin="round"/>
+                  <!-- Ön kol -->
+                  <rect x="46" y="45" width="8" height="14" rx="4" fill="#f472b6" stroke="#253042" stroke-width="2.4"/>
+                  <!-- Kafa -->
+                  <circle cx="41" cy="27" r="15" fill="#ffdbb5" stroke="#253042" stroke-width="2.5"/>
+                  <!-- Üst saç ve kakül -->
+                  <path d="M25 26 C25 12 56 10 56 26 C53 20 47 18 40 21 C34 18 28 21 25 26 Z" fill="#5c3520" stroke="#253042" stroke-width="2.5" stroke-linejoin="round"/>
+                  <!-- Gözler, kirpik, yanak ve gülümseme -->
+                  <circle cx="44" cy="27.5" r="2" fill="#253042"/>
+                  <circle cx="51" cy="27.5" r="2" fill="#253042"/>
+                  <path d="M42 25.2 L44.2 26.2 M51 26.2 L53.4 25.2" stroke="#253042" stroke-width="1.6" stroke-linecap="round"/>
+                  <ellipse cx="42" cy="31" rx="2.6" ry="1.5" fill="rgba(244,114,182,0.45)"/>
+                  <path d="M44.5 31.5 Q47.5 34.5 50.5 31.5" fill="none" stroke="#253042" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <span class="gender-title">Kadın</span>
+                <span class="gender-sub">Bayan Öğretmen</span>
+              </button>
+
+              <!-- Erkek Karakter Kartı -->
+              <button type="button" class="gender-card" data-gender="male" aria-pressed="false">
+                <span class="gender-check" aria-hidden="true">✓</span>
+                <svg class="avatar-preview-svg" viewBox="0 0 80 86" width="76" height="82" aria-hidden="true">
+                  <!-- Gölge -->
+                  <ellipse cx="40" cy="80" rx="18" ry="5" fill="rgba(37,48,66,0.18)"/>
+                  <!-- Sırt çantası -->
+                  <rect x="20" y="42" width="13" height="20" rx="5" fill="#4a8fe7" stroke="#253042" stroke-width="2.5"/>
+                  <!-- Bacaklar ve ayakkabılar -->
+                  <rect x="33" y="60" width="7.5" height="15" rx="3" fill="#3b6ea5" stroke="#253042" stroke-width="2.3"/>
+                  <rect x="42" y="60" width="7.5" height="15" rx="3" fill="#4a85c5" stroke="#253042" stroke-width="2.3"/>
+                  <rect x="31" y="72" width="11.5" height="6" rx="3" fill="#334155" stroke="#253042" stroke-width="2.3"/>
+                  <rect x="42" y="72" width="11.5" height="6" rx="3" fill="#1e293b" stroke="#253042" stroke-width="2.3"/>
+                  <!-- Gövde -->
+                  <rect x="29" y="41" width="22" height="22" rx="7" fill="#e85d56" stroke="#253042" stroke-width="2.5"/>
+                  <line x1="36" y1="42" x2="38" y2="60" stroke="#2d5a9e" stroke-width="3" stroke-linecap="round"/>
+                  <!-- Ön kol -->
+                  <rect x="44" y="44" width="8.5" height="14" rx="4" fill="#f36d66" stroke="#253042" stroke-width="2.4"/>
+                  <!-- Kafa -->
+                  <circle cx="40" cy="27" r="15" fill="#ffdbb5" stroke="#253042" stroke-width="2.5"/>
+                  <!-- Kısa saç -->
+                  <path d="M25 27 C24 12 55 11 55 24 C50 18 45 22 40 19 C34 18 29 22 25 27 Z" fill="#6f4228" stroke="#253042" stroke-width="2.5" stroke-linejoin="round"/>
+                  <!-- Gözler, yanak ve gülümseme -->
+                  <circle cx="43.5" cy="28" r="2" fill="#253042"/>
+                  <circle cx="50.5" cy="28" r="2" fill="#253042"/>
+                  <ellipse cx="41.5" cy="31.5" rx="2.5" ry="1.5" fill="rgba(239,108,108,0.38)"/>
+                  <path d="M44 31.8 Q47 34.8 50 31.8" fill="none" stroke="#253042" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <span class="gender-title">Erkek</span>
+                <span class="gender-sub">Erkek Öğretmen</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="welcome-actions">
+            <button id="btn-profile-back" class="cartoon-btn btn-white" type="button">← Geri</button>
+            <button id="btn-profile-confirm" class="cartoon-btn btn-green btn-lg" type="button">
+              <span class="btn-play-tri">▶</span> Maceraya Başla
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- NASIL OYNANIR? KATMANI -->
+      <div id="overlay-how" class="stage-overlay hidden">
+        <div class="modal-card how-card" role="dialog" aria-modal="true" aria-labelledby="how-heading">
+          <div class="modal-header-row">
+            <h2 id="how-heading" class="modal-title">❓ Nasıl Oynanır?</h2>
+            <button id="btn-close-how" class="close-x-btn" type="button" aria-label="Kapat">✕</button>
+          </div>
+          <ul class="how-list">
+            <li>
+              <span class="how-icon">⌨️</span>
+              <div>
+                <strong>Klavye ile Oyna:</strong> Ok tuşları (<strong>↑ ↓ ← →</strong>) veya <strong>W A S D</strong> tuşlarıyla karakteri yolda yürüt.
+              </div>
+            </li>
+            <li>
+              <span class="how-icon">👆</span>
+              <div>
+                <strong>Dokunmatik ve Akıllı Tahta:</strong> Yolda gitmek istediğin kareye dokun, parmağını kaydır veya sağ üstteki <strong>🎮</strong> simgesinden yön tuşlarını aç.
+              </div>
+            </li>
+            <li>
+              <span class="how-icon">❓</span>
+              <div>
+                <strong>Görev Kartlarını Çöz:</strong> Her seviyedeki <strong>3 sarı (?)</strong> kutusuna ulaşıp Yurt Dışı Öğretmenlik sorularını yanıtla.
+              </div>
+            </li>
+            <li>
+              <span class="how-icon">🚩</span>
+              <div>
+                <strong>Bayrağa Ulaş:</strong> Tüm görev kartlarını tamamladıktan sonra kırmızı bayrağa yürüyerek sonraki seviyeye geç! Yanlış yanıtta 1 can azalır ama yol gösterici ipucu alırsın.
+              </div>
+            </li>
+          </ul>
+          <div class="modal-footer-center">
+            <button id="btn-how-ready" class="cartoon-btn btn-green" type="button">Anladım, Devam Et!</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GÖREV KARTI (SORU MODALI) -->
+      <div id="overlay-quiz" class="stage-overlay hidden">
+        <div class="modal-card quiz-card" role="dialog" aria-modal="true" aria-labelledby="quiz-question-text">
+          <div class="quiz-top-meta">
+            <div class="quiz-meta-left">
+              <span id="quiz-badge" class="quiz-category-badge">Görev 1/3 • Mevzuat</span>
+              <span id="quiz-difficulty-badge" class="quiz-diff-badge diff-orta">Orta</span>
+            </div>
+            <span id="quiz-points-badge" class="quiz-points-badge">+40 Puan</span>
+          </div>
+          <h2 id="quiz-question-text" class="quiz-question">Soru metni burada görünecek.</h2>
+          <div id="quiz-options" class="quiz-options" role="radiogroup" aria-label="Cevap seçenekleri"></div>
+          <div id="quiz-feedback" class="quiz-feedback hidden" role="status" aria-live="polite">
+            <div class="feedback-title" id="feedback-title"></div>
+            <p class="feedback-body" id="feedback-body"></p>
+          </div>
+          <div class="quiz-footer">
+            <button id="btn-quiz-continue" class="cartoon-btn btn-green hidden" type="button">Yola Devam Et ▶</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEVİYE TAMAMLANDI / OYUN SONU KATMANI -->
+      <div id="overlay-result" class="stage-overlay hidden">
+        <div class="modal-card result-card" role="dialog" aria-modal="true" aria-labelledby="result-title">
+          <div id="result-emoji" class="result-emoji">🎉</div>
+          <h2 id="result-title" class="modal-title">Seviye Tamamlandı!</h2>
+          <p id="result-message" class="result-message"></p>
+          <div id="result-stats" class="result-stats"></div>
+          <div class="welcome-actions">
+            <button id="btn-result-primary" class="cartoon-btn btn-green btn-lg" type="button">Sonraki Seviye ▶</button>
+            <button id="btn-result-secondary" class="cartoon-btn btn-white btn-lg" type="button">Ana Menü</button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script src="questions.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
